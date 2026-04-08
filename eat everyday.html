@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>吃药打卡</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;font-family:'Nunito',sans-serif}
+  body{
+    min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .8s ease;
+    position:relative;overflow:hidden;
+    padding:1.5rem 1.25rem;
+  }
+
+  .blob{
+    position:fixed;border-radius:50%;pointer-events:none;
+    transition:background .8s ease;filter:blur(52px);opacity:.2;z-index:0;
+  }
+  .b1{width:320px;height:320px;top:-80px;right:-80px;}
+  .b2{width:200px;height:200px;bottom:-50px;left:-50px;}
+  .b3{width:130px;height:130px;top:45%;right:-20px;}
+
+  .card{
+    position:relative;z-index:1;
+    width:100%;max-width:340px;
+    background:rgba(255,255,255,.74);
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+    border-radius:32px;
+    padding:2rem 1.75rem 1.75rem;
+    text-align:center;
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 4px 40px rgba(0,0,0,.07);
+  }
+
+  .day-badge{
+    display:inline-block;
+    font-size:11px;font-weight:800;letter-spacing:.1em;
+    padding:5px 16px;border-radius:20px;
+    margin-bottom:1.5rem;
+    transition:background .8s,color .8s;
+  }
+
+  .pill-wrap{
+    width:100px;height:100px;
+    margin:0 auto 1.25rem;
+    animation:float 4s ease-in-out infinite;
+  }
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+
+  h1{font-size:22px;font-weight:900;color:#3a3a3a;margin-bottom:.4rem;line-height:1.2}
+  .sub{font-size:13px;color:#9a9a9a;font-weight:600;margin-bottom:1.75rem;line-height:1.65}
+
+  .btn{
+    width:100%;padding:15px;
+    border:none;border-radius:18px;
+    font-family:'Nunito',sans-serif;
+    font-size:17px;font-weight:800;
+    color:#fff;cursor:pointer;letter-spacing:.02em;
+    transition:transform .15s,opacity .2s,background .8s;
+    box-shadow:0 3px 18px rgba(0,0,0,.1);
+  }
+  .btn:hover{opacity:.9}
+  .btn:active{transform:scale(.96)}
+
+  .timer-wrap{display:none;margin-top:1.5rem}
+  .ring-box{width:136px;height:136px;margin:0 auto .75rem;position:relative}
+  .ring-box svg{transform:rotate(-90deg)}
+  .r-bg{fill:none;stroke:#e8e8e8;stroke-width:7}
+  .r-fill{fill:none;stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset .6s linear,stroke .8s}
+  .t-mid{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+  .t-num{font-size:26px;font-weight:900;color:#3a3a3a;font-variant-numeric:tabular-nums;line-height:1}
+  .t-lbl{font-size:10px;font-weight:700;letter-spacing:.06em;margin-top:3px;transition:color .8s}
+
+  .can-eat{
+    display:none;border-radius:16px;padding:.9rem 1rem;
+    margin-top:1rem;transition:background .8s;
+  }
+  .ce-t{font-size:15px;font-weight:900;margin-bottom:2px;transition:color .8s}
+  .ce-s{font-size:12px;font-weight:600;opacity:.6;color:#666}
+
+  .streak{
+    margin-top:1.25rem;
+    font-size:12px;color:#b0b0b0;font-weight:700;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .s-n{font-size:17px;font-weight:900;color:#4a4a4a}
+
+  .week{display:flex;gap:7px;justify-content:center;margin-top:1.25rem}
+  .wd{
+    width:31px;height:31px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:10px;font-weight:800;
+    transition:background .5s,color .5s;
+  }
+
+  .cf{
+    position:fixed;width:7px;height:7px;border-radius:2px;
+    pointer-events:none;z-index:999;
+    animation:cfall 1.5s ease-out forwards;
+  }
+  @keyframes cfall{
+    0%{opacity:1;transform:translateY(0) rotate(0deg) scale(1)}
+    100%{opacity:0;transform:translateY(130px) rotate(420deg) scale(.4)}
+  }
+
+  .notif{
+    position:fixed;top:20px;left:50%;transform:translateX(-50%);
+    background:rgba(60,60,60,.88);backdrop-filter:blur(10px);
+    color:#fff;padding:10px 22px;border-radius:22px;
+    font-size:13px;font-weight:700;
+    opacity:0;transition:opacity .35s;
+    pointer-events:none;z-index:9999;white-space:nowrap;
+  }
+  .notif.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="blob b1" id="b1"></div>
+<div class="blob b2" id="b2"></div>
+<div class="blob b3" id="b3"></div>
+
+<div class="card">
+  <div class="day-badge" id="badge"></div>
+
+  <div id="v-remind">
+    <div class="pill-wrap" id="pill-icon"></div>
+    <h1>该吃药啦</h1>
+    <p class="sub">空腹服用，吃完等 1 小时<br>再吃早饭哦</p>
+    <button class="btn" id="main-btn" onclick="doCheckin()">我吃了</button>
+  </div>
+
+  <div id="v-done" style="display:none">
+    <div class="pill-wrap" id="done-icon"></div>
+    <h1>太好了！</h1>
+    <p class="sub" style="margin-bottom:.25rem">倒计时开始，时间到再吃早饭</p>
+
+    <div class="timer-wrap" id="timer-wrap">
+      <div class="ring-box">
+        <svg width="136" height="136" viewBox="0 0 136 136">
+          <circle class="r-bg" cx="68" cy="68" r="56"/>
+          <circle class="r-fill" id="r-fill" cx="68" cy="68" r="56"
+            stroke-dasharray="351.9" stroke-dashoffset="351.9"/>
+        </svg>
+        <div class="t-mid">
+          <div class="t-num" id="t-num">60:00</div>
+          <div class="t-lbl" id="t-lbl">后可进食</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="can-eat" id="can-eat">
+      <div class="ce-t" id="ce-t">可以吃早饭啦 🍳</div>
+      <div class="ce-s">已等待 1 小时，开动吧</div>
+    </div>
+
+    <div class="streak">
+      已连续打卡 <span class="s-n" id="s-n">0</span> 天
+    </div>
+  </div>
+
+  <div class="week" id="week"></div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+const DAYS=['日','一','二','三','四','五','六'];
+
+const T=[
+  {bg:'#EDE8E3',a:'#C4A882',l:'#D9CEBF',tx:'#7A6751',cb:'#F3EDE6',ct:'#8A7055'},
+  {bg:'#E5E8EC',a:'#8FA3B1',l:'#B8C6D0',tx:'#556475',cb:'#E8EDF1',ct:'#607485'},
+  {bg:'#EBE8ED',a:'#A094B0',l:'#C5BBCF',tx:'#6B6080',cb:'#EDE9F0',ct:'#7A6F8E'},
+  {bg:'#E5ECEA',a:'#7FA899',l:'#AECAC0',tx:'#4D7A6E',cb:'#E7EDEB',ct:'#5D8A7E'},
+  {bg:'#EDE9E5',a:'#C4A08A',l:'#D9C4B0',tx:'#8A6B52',cb:'#F0EBE5',ct:'#997562'},
+  {bg:'#E8ECEA',a:'#8FAD9E',l:'#B5CCC4',tx:'#587A6E',cb:'#EAEEEC',ct:'#688A7E'},
+  {bg:'#ECE8E9',a:'#B8919A',l:'#D4B5BB',tx:'#8A6570',cb:'#F0EAEC',ct:'#A07580'},
+];
+
+// 款式E：斜向胶囊，每天配色不同
+function pillSVG(a, l) {
+  return `<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- 底部阴影 -->
+    <ellipse cx="50" cy="82" rx="24" ry="8" fill="${a}" opacity=".12"/>
+    <!-- 外层光晕 -->
+    <ellipse cx="50" cy="52" rx="34" ry="28" fill="${a}" opacity=".1"/>
+    <!-- 胶囊主体 斜向 -->
+    <rect x="16" y="28" width="68" height="38" rx="19" fill="${a}" transform="rotate(-12 50 47)"/>
+    <!-- 左半浅色 -->
+    <rect x="16" y="28" width="34" height="38" rx="19" fill="${l}" transform="rotate(-12 50 47)"/>
+    <!-- 右半 -->
+    <rect x="50" y="28" width="34" height="38" rx="19" fill="${a}" transform="rotate(-12 50 47)"/>
+    <!-- 分割缝 -->
+    <rect x="47" y="28" width="6" height="38" fill="white" opacity=".2" transform="rotate(-12 50 47)"/>
+    <!-- 顶部大高光 -->
+    <ellipse cx="36" cy="36" rx="13" ry="6" fill="white" opacity=".38" transform="rotate(-12 36 36)"/>
+    <!-- 右侧小高光 -->
+    <ellipse cx="68" cy="44" rx="7" ry="3.5" fill="white" opacity=".18" transform="rotate(-12 68 44)"/>
+    <!-- 边缘反光 -->
+    <ellipse cx="50" cy="62" rx="18" ry="4" fill="white" opacity=".08" transform="rotate(-12 50 62)"/>
+  </svg>`;
+}
+
+function checkSVG(a, l) {
+  return `<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- 底部阴影 -->
+    <ellipse cx="50" cy="82" rx="24" ry="8" fill="${a}" opacity=".12"/>
+    <!-- 外圈光晕 -->
+    <circle cx="50" cy="50" r="36" fill="${a}" opacity=".15"/>
+    <!-- 主圆 -->
+    <circle cx="50" cy="50" r="27" fill="${a}"/>
+    <!-- 内圈装饰 -->
+    <circle cx="50" cy="50" r="20" fill="${l}" opacity=".25"/>
+    <!-- 勾勾 -->
+    <polyline points="35,50 45,61 66,36" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 高光 -->
+    <ellipse cx="38" cy="38" rx="10" ry="5" fill="white" opacity=".28"/>
+  </svg>`;
+}
+
+function todayStr(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function loadRec(){try{return JSON.parse(localStorage.getItem('med_rec')||'{}')}catch(e){return {}}}
+function saveRec(r){localStorage.setItem('med_rec',JSON.stringify(r))}
+function loadTake(){return localStorage.getItem('med_take')||null}
+function saveTake(t){localStorage.setItem('med_take',t)}
+
+function applyTheme(t){
+  document.body.style.background=t.bg;
+  document.getElementById('b1').style.background=t.a;
+  document.getElementById('b2').style.background=t.l;
+  document.getElementById('b3').style.background=t.a;
+  document.getElementById('main-btn').style.background=t.a;
+  document.getElementById('r-fill').style.stroke=t.a;
+  document.getElementById('t-lbl').style.color=t.tx;
+  document.getElementById('can-eat').style.background=t.cb;
+  document.getElementById('ce-t').style.color=t.ct;
+  const badge=document.getElementById('badge');
+  badge.style.background=t.l;
+  badge.style.color=t.tx;
+}
+
+function buildWeek(rec,di,t){
+  const now=new Date();let html='';
+  for(let i=0;i<7;i++){
+    const diff=i-di;
+    const d=new Date(now);d.setDate(d.getDate()+diff);
+    const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const isToday=diff===0,isDone=!!rec[ds],isFuture=diff>0;
+    let s='';
+    if(isDone) s=`background:${t.a};color:#fff;`;
+    else if(isToday) s=`background:${t.l};color:${t.tx};outline:2px solid ${t.a};outline-offset:-2px;`;
+    else if(isFuture) s='background:#f0f0f0;color:#d0d0d0;';
+    else s='background:#e8e8e8;color:#c8c8c8;';
+    html+=`<div class="wd" style="${s}">${DAYS[i]}</div>`;
+  }
+  document.getElementById('week').innerHTML=html;
+}
+
+function calcStreak(rec){
+  const now=new Date(),today=todayStr();
+  let n=0;const c=new Date(now);
+  if(!rec[today]) c.setDate(c.getDate()-1);
+  for(let i=0;i<999;i++){
+    const ds=`${c.getFullYear()}-${String(c.getMonth()+1).padStart(2,'0')}-${String(c.getDate()).padStart(2,'0')}`;
+    if(rec[ds]){n++;c.setDate(c.getDate()-1);}else break;
+  }
+  return n;
+}
+
+let tmr=null;
+function startTimer(iso){
+  if(tmr)clearInterval(tmr);
+  document.getElementById('timer-wrap').style.display='block';
+  const TOTAL=60*60*1000,CIRC=351.9;
+  let notified=false;
+  function tick(){
+    const diff=new Date(iso).getTime()+TOTAL-Date.now();
+    const fill=document.getElementById('r-fill');
+    const num=document.getElementById('t-num');
+    const ce=document.getElementById('can-eat');
+    if(diff<=0){
+      num.textContent='00:00';
+      fill.style.strokeDashoffset='0';
+      ce.style.display='block';
+      if(!notified){toast('可以吃早饭啦！🍳');notified=true;}
+      clearInterval(tmr);
+    }else{
+      const s=Math.ceil(diff/1000),m=Math.floor(s/60),sec=s%60;
+      num.textContent=`${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+      fill.style.strokeDashoffset=(CIRC*(1-(TOTAL-diff)/TOTAL)).toFixed(2);
+    }
+  }
+  tick();tmr=setInterval(tick,1000);
+}
+
+function toast(msg){
+  const el=document.getElementById('notif');
+  el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+function confetti(a,l){
+  const cols=[a,l,'#fff'];
+  for(let i=0;i<14;i++){
+    const el=document.createElement('div');el.className='cf';
+    el.style.cssText=`left:${10+Math.random()*80}%;top:${20+Math.random()*35}%;background:${cols[i%3]};animation-delay:${(Math.random()*.5).toFixed(2)}s`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),2000);
+  }
+}
+
+function doCheckin(){
+  const rec=loadRec(),today=todayStr();
+  if(rec[today])return;
+  const now=new Date().toISOString();
+  rec[today]=now;saveRec(rec);saveTake(now);
+  const t=T[new Date().getDay()];
+  confetti(t.a,t.l);
+  toast('打卡成功！等 1 小时再吃早饭～');
+  render();
+}
+
+function render(){
+  const di=new Date().getDay(),t=T[di];
+  const rec=loadRec(),today=todayStr(),done=!!rec[today];
+  applyTheme(t);
+  document.getElementById('badge').textContent=`周${DAYS[di]}`;
+  document.getElementById('pill-icon').innerHTML=pillSVG(t.a,t.l);
+  buildWeek(rec,di,t);
+  if(done){
+    document.getElementById('v-remind').style.display='none';
+    document.getElementById('v-done').style.display='block';
+    document.getElementById('done-icon').innerHTML=checkSVG(t.a,t.l);
+    document.getElementById('s-n').textContent=calcStreak(rec);
+    const tt=loadTake();
+    if(tt)startTimer(tt);
+  }else{
+    document.getElementById('v-remind').style.display='block';
+    document.getElementById('v-done').style.display='none';
+  }
+}
+
+render();
+</script>
+</body>
+</html>
